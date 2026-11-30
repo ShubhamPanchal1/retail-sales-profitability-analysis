@@ -16,3 +16,11 @@ Thumbs.db
 *.db
 *.sqlite
 *.sqlite3
+
+# Data files: not committed until the dataset's license is verified (see data/README.md)
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep

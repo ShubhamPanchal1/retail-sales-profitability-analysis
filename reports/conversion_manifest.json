@@ -1,0 +1,57 @@
+{
+  "source_file": "sample_-_superstore.xls",
+  "source_sha256": "5045ed4fec49cae2cc0dfc5ab0d204ba09efa767fe00c996822499e8cc42fbbd",
+  "source_size_bytes": 3422208,
+  "source_sha256_after_conversion": "5045ed4fec49cae2cc0dfc5ab0d204ba09efa767fe00c996822499e8cc42fbbd",
+  "converted_at_utc": "2026-11-30T04:58:59Z",
+  "converter": "LibreOffice 24.2.7.2 420(Build:2)",
+  "pandas_version": "3.0.6",
+  "sheets": {
+    "Orders": {
+      "output_file": "orders.csv",
+      "rows": 10194,
+      "columns": [
+        "Row ID",
+        "Order ID",
+        "Order Date",
+        "Ship Date",
+        "Ship Mode",
+        "Customer ID",
+        "Customer Name",
+        "Segment",
+        "Country/Region",
+        "City",
+        "State/Province",
+        "Postal Code",
+        "Region",
+        "Product ID",
+        "Category",
+        "Sub-Category",
+        "Product Name",
+        "Sales",
+        "Quantity",
+        "Discount",
+        "Profit"
+      ],
+      "output_sha256": "b646e10749485584878f544d10e875567656ab9696a96cfbeb3b5bae90b88831"
+    },
+    "People": {
+      "output_file": "people.csv",
+      "rows": 4,
+      "columns": [
+        "Regional Manager",
+        "Region"
+      ],
+      "output_sha256": "d4c947a6ad792616a37165e32338d54fce3619db3817e9f137b9be60de16eedc"
+    },
+    "Returns": {
+      "output_file": "returns.csv",
+      "rows": 296,
+      "columns": [
+        "Order ID",
+        "Returned"
+      ],
+      "output_sha256": "0eef9c7b920e110d447af5c67929c990e26718d5f91a46f8eb881537e1d8de64"
+    }
+  }
+}

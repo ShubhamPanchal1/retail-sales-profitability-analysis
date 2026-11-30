@@ -1,0 +1,4 @@
+# Versions the scripts were run and verified with.
+# External requirement: LibreOffice (tested with 24.2.7.2) for the .xls conversion.
+pandas==3.0.6
+openpyxl==3.1.5

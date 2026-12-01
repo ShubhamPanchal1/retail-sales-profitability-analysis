@@ -47,7 +47,10 @@ fig.tight_layout(); save(fig, "10_margin_by_discount.svg")
 print("Levels with fewer than 90 lines omitted from the chart:", sorted(lv[lv.lines < 90].index.tolist()))
 
 # %% [markdown]
-# ## 2. Does discounting buy volume?
+# ## 2. Do discounted lines carry more units per line?
+#
+# Units per line is basket depth on a purchase that already happened. It is **not overall customer demand**:
+# orders not placed, customers not won and repeat purchases are not observable in this data.
 
 # %%
 q = d.groupby("band", observed=True).quantity.agg(["mean", "median"]).round(2)
@@ -119,7 +122,8 @@ fig.tight_layout(); save(fig, "12_category_discount_margin.svg")
 
 # %%
 # OLS of row margin on discount with sub-category fixed effects (numpy; statsmodels is not installed).
-# Standard error from a bootstrap over order lines, 1,000 resamples, seed fixed.
+# Interval from a bootstrap over order LINES, 1,000 resamples, seed fixed. This ignores the fact that lines in one order
+# are not independent; Stage 5 repeats the estimate with order-clustered errors (-20.8 to -19.8, almost identical).
 y = d.row_profit_margin.values
 X1 = np.column_stack([np.ones(len(d)), d.discount.values])
 D = pd.get_dummies(d.sub_category, drop_first=True).astype(float).values
@@ -178,8 +182,8 @@ print(f"Lines at 0-20% discount: margin {mg(d[d.discount<=.2]):.2f}%")
 # | 1 | Discount is applied at 12 fixed levels; 48% of lines have no discount and 36% have exactly 20%. | Discounts follow a price-list policy, so they can be analysed as discount tiers. | High |
 # | 2 | Margin by band: 0% → 29.6%, 1–20% → 11.9%, 21–40% → -15.3%, >40% → -77.4%. At the 20% level margin is still +11.8%; from 30% it is negative. All 951 lines above 40% lose money. | The break-even discount for this business is between 20% and 30%. | High |
 # | 3 | Discount vs row margin: Pearson -0.865, Spearman -0.647. Discount vs profit: Pearson -0.219, Spearman -0.541. By category the relationship is strongest in Furniture (profit: Pearson -0.478, Spearman -0.718). | A strong negative association. The rank-based figures are the more trustworthy ones for profit because a few very large lines distort Pearson. Part of the margin relationship is arithmetic (a lower price against a fixed cost lowers margin), which is why the volume test below matters. | High |
-# | 4 | Discounted lines do **not** sell more units: Spearman(discount, quantity) = -0.001 (p = 0.90); mean units per line are 3.8 (no discount), 3.7 (1–20%), 3.8 (21–40%), 3.9 (>40%). | In this data there is no sign that deeper discounts bring larger baskets, so there is no volume gain to offset the margin loss. This is the most decision-relevant result. It does not test whether discounts win *more orders* (the data has no non-purchases). | Moderate to high |
-# | 5 | The pattern holds inside every category: margin falls at each step up in discount for Furniture, Office Supplies and Technology. With sub-category fixed effects, +10 points of discount goes with about -20 margin points (95% bootstrap CI -20.7 to -19.8), versus -19.5 without them. | The discount effect is not an artefact of product mix. Caution: Office Supplies has only 2 lines in the 21–40% band and Technology 35 lines above 40%, so those cells are unreliable. | High for the overall pattern |
+# | 4 | Discounted lines do **not** sell more units: Spearman(discount, quantity) = -0.001 (p = 0.90); mean units per line are 3.8 (no discount), 3.7 (1–20%), 3.8 (21–40%), 3.9 (>40%). | In this data there is no sign that deeper discounts bring larger lines (more units of the same product). Units per line is not overall demand: it does not test whether discounts win *more orders or customers* or repeat business (the data has no non-purchases), so it cannot say the discount fails to pay for itself overall. | Moderate to high |
+# | 5 | The pattern holds inside every category: margin falls at each step up in discount for Furniture, Office Supplies and Technology. With sub-category fixed effects, +10 points of discount goes with about -20 margin points (95% CI -20.7 to -19.8 from a line-level bootstrap; the order-clustered interval in Stage 5 is -20.8 to -19.8), versus -19.5 without them. | The discount effect is not an artefact of product mix. Caution: Office Supplies has only 2 lines in the 21–40% band and Technology 35 lines above 40%, so those cells are unreliable. | High for the overall pattern |
 # | 6 | The margin gap between undiscounted lines and lines above 20% is 66.8 points (95% bootstrap CI 60.5 to 73.5). Kruskal-Wallis across the four bands: p < 0.001. | The difference is large and far outside sampling noise. Statistical significance only says the gap is not chance; it does not say discounting caused it. | High |
 # | 7 | Across the 17 sub-categories, higher average discount goes with lower margin (Spearman -0.57, p = 0.017), with exceptions: Binders discounts heavily (about 37% on average) yet keeps a 15.2% margin overall because its undiscounted lines are very profitable. | Sub-category averages hide the line-level story: Binders loses 38,563 on heavily discounted lines and earns it back elsewhere. Policy should target discount tiers, not whole sub-categories. | Moderate (17 points) |
 # | 8 | Lines discounted at 30% or more are 13.9% of lines and 15.7% of sales, yet hold 88.6% of all losses (matches SQL Q34). Their margin is -37.3%. | This sizes the problem; it does not prove that a 30% cap would remove the losses, because those lines might not have sold at all without the discount. | High on size, untested on effect |

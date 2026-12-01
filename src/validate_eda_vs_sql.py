@@ -154,7 +154,7 @@ for name, qn, py, sq, ok in checks:
     lines.append(f"| {name} | {qn} | {fmt(py)} | {fmt(sq)} | {'pass' if ok else '**FAIL**'} |")
 lines += ["", "## Scope and limits", "",
           "- Not independently re-implemented in Python: the RFM segmentation (Q28), the window-function moving average and running total (Q20, beyond the final cumulative figure), and the per-product loss ranking (Q29). These were validated in Stage 3 against a separate pandas implementation (`reports/sql_validation.md`).",
-          "- The Python and SQL sides read the same cleaned file, so this check confirms the *calculations* agree; it does not re-test the cleaning (see `reports/cleaning_verification.md`).",
+          "- The Python and SQL checks read the same cleaned file, so this check confirms the *calculations* agree; it does not re-test the cleaning (see `reports/cleaning_verification.md`).",
           "- Statistical tests in the notebooks (Spearman, Kruskal-Wallis, bootstrap) have no SQL counterpart; SQLite lacks those functions."]
 (ROOT / "reports" / "eda_validation.md").write_text("\n".join(lines) + "\n")
 print(f"{passed}/{len(checks)} checks passed")

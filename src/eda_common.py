@@ -29,6 +29,8 @@ def margin(df):
 
 
 def style():
+    pd.set_option("display.width", 200)          # print wide tables in full instead of truncating columns
+    pd.set_option("display.max_columns", None)
     plt.rcParams.update({
         "figure.dpi": 100, "axes.spines.top": False, "axes.spines.right": False,
         "axes.edgecolor": GREY, "axes.labelcolor": DARK, "text.color": DARK,

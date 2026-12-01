@@ -67,9 +67,7 @@ def run_cell(code, ns, count):
     if buf.getvalue():
         outputs.append({"output_type": "stream", "name": "stdout", "text": lines(buf.getvalue())})
     if value is not None:
-        data = {"text/plain": lines(repr(value))}
-        if hasattr(value, "_repr_html_"):
-            data["text/html"] = lines(value._repr_html_())
+        data = {"text/plain": lines(repr(value))}   # plain-text tables keep the notebooks small and diff-friendly
         outputs.append({"output_type": "execute_result", "execution_count": count, "data": data, "metadata": {}})
     plt.close("all")   # charts are saved as SVG files by eda_common.save and linked below
     return outputs

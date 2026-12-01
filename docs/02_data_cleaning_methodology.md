@@ -9,7 +9,7 @@ This document records every step taken to turn the original dataset into analysi
 | 2.0 | Source acquisition and preservation | Done |
 | 2.1 | Format conversion (.xls to CSV) | Done |
 | 2.2 | Conversion verification (three independent routes) | Done: 44 of 44 checks passed |
-| 2.3 | Data cleaning and flagging | In progress |
+| 2.3 | Data cleaning and flagging | Done: 26 of 26 independent checks passed |
 
 ## Principles
 
@@ -110,33 +110,48 @@ The allowed difference is about a hundred million times smaller than one cent, s
 - Check F confirms text values exist in the original file. Which row each value belongs to is covered by checks C, E and G.
 - Verification shows the conversion is faithful. It says nothing about whether the source data itself is correct.
 
-## Reproducing steps 2.1 and 2.2
+## Step 2.3: Data cleaning
+
+**Purpose.** Turn the converted data into analysis-ready data without losing or silently altering anything. Run with `src/clean_data.py`; verified independently with `src/verify_cleaning.py`.
+
+**Outputs.** `data/processed/orders_clean.csv` (10,194 rows, 40 columns), `returns_clean.csv`, `people_clean.csv` (not committed, same licensing reason as the raw data).
+
+| Document | Contents |
+|---|---|
+| [`03_data_cleaning_decisions.md`](03_data_cleaning_decisions.md) | Every decision in plain language: what was found, what was done, why it matters to the business |
+| [`../reports/cleaning_log.md`](../reports/cleaning_log.md) | Generated log: rows affected per step, control totals, flag counts |
+| [`../reports/cleaning_verification.md`](../reports/cleaning_verification.md) | 26 independent checks, run through an in-memory SQL database |
+| [`data_dictionary.md`](data_dictionary.md) | Every column: origin, type, meaning |
+
+**Method in brief.** Columns renamed to snake_case; types set; US ZIP leading zeros restored; date fields derived; suspicious rows flagged rather than removed; a product key added; returns and regional managers joined; discount and margin measures derived. Hard post-conditions stop the run if the row count, any control total, or any key rule changes.
+
+**Verification result.** Row count and the four control totals are unchanged. Only `postal_code` differs from the converted data (438 repairs). Every derived column and flag matches an independent SQL calculation.
+
+## Reproducing steps 2.1 to 2.3
 
 ```bash
 pip install -r requirements.txt     # LibreOffice must also be installed
 # official source:   data/raw/sample_-_superstore.xls
 # optional route 3:  data/verification/sample_-_superstore.xlsx (the workbook re-saved by Excel)
-python src/convert_source.py
-python src/verify_conversion.py     # exits non-zero if any check fails
+python src/convert_source.py        # .xls -> CSV, original untouched
+python src/verify_conversion.py     # 44 checks, exits non-zero if any fails
+python src/clean_data.py            # cleaning and flagging
+python src/verify_cleaning.py       # 26 independent checks via SQL
 ```
 
 If `soffice` is not on your PATH, pass its location with `--soffice`. If the Excel-saved copy is absent, route 3 is skipped and the report says so; use `--excel-xlsx` to point to it elsewhere.
 
 ## Decision log
 
-Decisions made after the Stage 2 audit of the raw data and approved by the project owner.
+Decisions made after the Stage 2 audit of the raw data and approved by the project owner, except where marked as revised.
 
 | # | Finding in the raw data | Decision | Reason |
 |---|---|---|---|
-| D1 | Order dates run to 2026-12-30. As of the audit date (2026-11-29), 497 rows (247 orders) have order dates in the future, and 550 rows have future ship dates | Keep all rows. Document the timeline as synthetic | Dropping them would remove about 5% of rows without evidence they are wrong. The dataset is treated as a self-contained fictional period |
-| D2 | 11 rows repeat an Order ID and Product ID already seen. 2 rows are identical to another row in every column except Row ID | Keep all rows. Add a flag column. Later test whether results change without the 2 identical rows | They may be legitimate repeat line items. Deleting without evidence biases totals |
-| D3 | 32 Product IDs carry more than one product name. 17 product names carry more than one Product ID | Analyse by Product ID. Use the most frequent name per ID as the display name | Product ID is the more reliable key. Choice documented because it affects product-level results |
+| D1 | Order dates run to 2026-12-30. As of the audit date (2026-11-29), 497 rows (247 orders) have order dates in the future, and 550 rows have future ship dates | Keep all rows. Flag them. Document the timeline as synthetic | Dropping them would remove about 5% of rows without evidence they are wrong. The dataset is treated as a self-contained fictional period |
+| D2 | 11 rows repeat an Order ID and Product ID already seen. 2 rows are identical to another row in every column except Row ID | Keep all rows. Add flag columns. Later test whether results change without the 2 identical rows | They may be legitimate repeat line items. Deleting without evidence biases totals |
+| D3 (revised) | 32 Product IDs carry more than one product name. 17 product names carry more than one Product ID | **Originally approved:** use the most frequent name per ID. **Revised during cleaning:** keep every name unchanged and add a composite `product_key` | Investigation showed the names sharing an ID are different products with clearly different prices, so renaming would mislabel real products. The revision preserves information and can be reversed. See `03_data_cleaning_decisions.md` |
 | D4 | Workbook has a Returns sheet (296 returned orders, 5.8% of orders) and a People sheet. 200 rows are Canadian orders | Add return analysis and a Return Rate KPI. Use People for regional-manager views. Keep Canada, with a country column to separate it | Scope of Stage 1 corrected. See amendment in `docs/01_business_framing.md` |
-| D5 | 438 US rows have 4-digit postal codes (leading zero lost). Canadian codes are 3-character partial codes | Preserve as stored at conversion. Correct during cleaning (step 2.3) | Conversion must not change values |
+| D5 | 438 US rows have 4-digit postal codes (leading zero lost). Canadian codes are 3-character partial codes | Preserve as stored at conversion. Restore the zero during cleaning. Leave Canadian codes unchanged | Conversion must not change values. All 438 are in states where ZIP codes begin with 0 |
 | D6 | An Excel-saved `.xlsx` copy is available | Keep the `.xls` as the official source. Use the `.xlsx` only as an independent verification check with the tolerance above | The `.xls` is the file published by the source. The `.xlsx` is a derived copy |
-
-These counts come from the audit of the raw file and will be re-confirmed by the cleaning script.
-
-## Step 2.3: Data cleaning
-
-In progress. Detailed decisions, their business significance, and results will be recorded here and in a dedicated cleaning document once the cleaning script has been run and verified.
+| D7 | One customer name appears under four Customer IDs in 2 orders | Flag, do not merge | Nothing proves they are the same person. Effect is 8 rows |
+| D8 | The source does not say whether Sales is before or after discount | Infer that Sales is net of discount, from price constancy (96.6% vs 8.6%). Derive pre-discount sales and discount amount, labelled as inferred | The evidence strongly favours it; the label keeps the assumption visible |

@@ -12,11 +12,11 @@ Python EDA on the 10,194 cleaned order lines. Three executed notebooks hold the 
 
 ## Headline findings
 
-1. **Discounts above 20% destroy profit, and do not buy volume.** Margin is 29.6% with no discount, 11.9% up to 20%, -15.3% at 21-40% and -77.4% above 40%. Units per line are flat across discount bands (Spearman -0.001). Lines discounted 30% or more are 13.9% of lines and 15.7% of sales but hold 88.6% of all losses.
+1. **Discounts above 20% destroy profit, and deeper discounts do not come with larger lines.** Margin is 29.6% with no discount, 11.9% up to 20%, -15.3% at 21-40% and -77.4% above 40%. Units per line (basket depth on lines that exist, not overall demand) are flat across discount bands (Spearman -0.001). Much of the margin fall is arithmetic: cost stays a near-fixed share of list price, so a deeper discount lowers margin by construction (Stage 5, section 3b). Lines discounted 30% or more are 13.9% of lines and 15.7% of sales but hold 88.6% of all losses.
    ![Margin by discount level](../reports/figures/10_margin_by_discount.svg)
 2. **Furniture is the structural weakness.** Margin is 2.6% against 17.2% (Office Supplies) and 17.5% (Technology). Tables (-8.5%), Bookcases (-3.1%) and Supplies (-2.5%) lose money overall.
    ![Profit by sub-category](../reports/figures/05_subcategory_profit.svg)
-3. **The discount effect is not a product-mix artefact.** Margin falls at every step up in discount inside each category, and a sub-category fixed-effects regression gives about -20 margin points per +10 points of discount (95% bootstrap CI -20.7 to -19.8).
+3. **The discount effect is not a product-mix artefact.** Margin falls at every step up in discount inside each category, and a sub-category fixed-effects regression gives about -20 margin points per +10 points of discount (95% line-level bootstrap CI -20.7 to -19.8; Stage 5 repeats this with order-clustered errors, -20.8 to -19.8).
    ![Category by discount band](../reports/figures/12_category_discount_margin.svg)
 4. **Profit is far more concentrated than sales.** 22.5% of products give 80% of sales, but 49% of customers are needed for 80%. The best 20% of customers hold 81.4% of net profit; 159 customers (19.8%) lose 71,545 in total.
 5. **Growth comes from existing customers.** Median customer orders 6 times; new customers per year fell 605, 131, 57, 11. Sales have a strong Sep/Nov/Dec peak (about 43% of an average year).

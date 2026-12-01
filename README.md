@@ -1,8 +1,24 @@
 # Retail Sales and Profitability Analysis
 
-An end-to-end analytics project that investigates where a retailer makes and loses money, using the **Sample Superstore** dataset. The project covers data cleaning, advanced SQL, exploratory data analysis, statistical testing, business KPIs, a BI dashboard, and recommendations.
+An end-to-end analytics project that investigates where a retailer makes and loses money, using the **Sample Superstore** dataset. The project covers data cleaning, advanced SQL, exploratory data analysis, statistical analysis, business KPIs, a BI dashboard, and recommendations.
 
-> **Status: In progress.** Stages 2 (data preparation) and 3 (SQL analysis) are complete. The SQL layer has 34 queries, each executed and independently validated in pandas. Statistical testing, KPIs, the dashboard and final recommendations are still to come; findings below are SQL-stage findings only.
+> **Status: in progress.** Data preparation, SQL analysis (34 validated queries) and Python exploratory analysis (3 notebooks, 12 charts) are complete. Formal statistical analysis, KPIs, the dashboard and final recommendations are still to come. All findings below are validated against independent calculations and describe associations, not causes.
+
+## Key findings
+
+![Margin by discount level](reports/figures/10_margin_by_discount.svg)
+
+| # | Finding | Evidence |
+|---|---|---|
+| 1 | **Discounts above 20% destroy profit and do not buy extra volume.** Margin is 29.6% with no discount, 11.9% up to 20%, -15.3% at 21-40% and -77.4% above 40%. Units per line are flat across discount bands. | Notebook 03, SQL Q11 |
+| 2 | **Lines discounted 30% or more are 13.9% of lines but hold 88.6% of all losses** (139,160 of 157,039). | SQL Q34, notebook 03 |
+| 3 | **The discount pattern is not a product-mix artefact.** It holds inside every category and with sub-category controls (about -20 margin points per +10 points of discount). | Notebook 03 |
+| 4 | **Furniture earns a 2.6% margin** against about 17% for Technology and Office Supplies. Tables, Bookcases and Supplies lose money. | Notebook 02, SQL Q02, Q10 |
+| 5 | **Profit is far more concentrated than sales.** The best 20% of customers earn 81.4% of profit; 159 customers lose 71,545 in total. | SQL Q27, notebook 02 |
+| 6 | **Growth comes from existing customers.** New customers per year fell 605, 131, 57, 11. | SQL Q31, notebook 02 |
+| 7 | **Customer segments do not differ reliably** in order value or margin; the confidence intervals overlap. | Notebook 02 |
+
+Headline numbers: sales 2,326,534.35, profit 292,296.81, margin 12.56% (10,194 order lines, 5,111 orders, 804 customers). Twelve of 59 states and provinces lose money, led by Texas, Ohio and Pennsylvania. Results are robust to the cleaning choices: margin stays between 12.54% and 12.69% under every sensitivity scenario. Full write-up: [`docs/07_eda_findings.md`](docs/07_eda_findings.md).
 
 ## Project goal
 
@@ -22,11 +38,12 @@ SQL (SQLite), Python, Power BI, Excel, Statistics
 | 1 | Business framing | Done |
 | 2 | Data audit, conversion, verification and cleaning | Done |
 | 3 | Relational schema and 34 validated SQL queries | Done |
-| 4 | Exploratory data analysis and statistical tests | Next |
-| 5 | KPI calculation | Planned |
-| 6 | Dashboard development | Planned |
-| 7 | Insights and recommendations | Planned |
-| 8 | Final documentation | Planned |
+| 4 | Python exploratory data analysis, validated against SQL | Done |
+| 5 | Statistical analysis (hypothesis tests, confidence intervals, regression) | Next |
+| 6 | KPI calculation | Planned |
+| 7 | Dashboard development | Planned |
+| 8 | Insights and recommendations | Planned |
+| 9 | Final documentation | Planned |
 
 ## Repository structure
 
@@ -47,6 +64,7 @@ retail-sales-profitability-analysis/
 │   ├── 04_database_design.md           schema, ERD, key decisions
 │   ├── 05_sql_query_catalog.md         all 34 queries explained with real results
 │   ├── 06_sqlite_vs_sql_server.md      dialect differences (T-SQL untested)
+│   ├── 07_eda_findings.md              EDA findings and method notes
 │   └── data_dictionary.md
 ├── reports/
 │   ├── conversion_manifest.json
@@ -56,7 +74,9 @@ retail-sales-profitability-analysis/
 │   ├── database_build_report.md
 │   ├── sql_results.md
 │   ├── sql_validation.md
-│   └── query_results/   one CSV per query
+│   ├── eda_validation.md       Python vs SQL, 114 checks
+│   ├── figures/                12 charts (SVG)
+│   └── query_results/          one CSV per query
 ├── src/
 │   ├── convert_source.py
 │   ├── verify_conversion.py
@@ -64,14 +84,16 @@ retail-sales-profitability-analysis/
 │   ├── verify_cleaning.py
 │   ├── build_database.py
 │   ├── run_queries.py
-│   └── validate_queries.py
+│   ├── validate_queries.py
+│   ├── eda_common.py
+│   ├── build_notebooks.py
+│   └── validate_eda_vs_sql.py
 ├── sql/
 │   ├── 01_schema.sql
 │   ├── 02_load_from_staging.sql
 │   └── queries/        01_beginner, 02_intermediate, 03_advanced
-├── notebooks/          (Stages 4-5)
-├── dashboard/          (Stage 6)
-└── reports/figures/    (later stages)
+├── notebooks/          01 distributions and outliers, 02 trends and customers, 03 discounts and correlation
+└── dashboard/          (Stage 7)
 ```
 
 ## Data
@@ -99,16 +121,18 @@ python src/validate_queries.py       # recomputes every query in pandas and comp
 
 Schema and key decisions: [`docs/04_database_design.md`](docs/04_database_design.md). Every query explained with its real result: [`docs/05_sql_query_catalog.md`](docs/05_sql_query_catalog.md). Validation: [`reports/sql_validation.md`](reports/sql_validation.md).
 
-## Findings from the SQL stage (all validated; associations, not causes)
+## Reproducing the exploratory analysis
 
-- Total sales 2,326,534.35, profit 292,296.81, margin 12.56% (10,194 order lines, 5,111 orders, 804 customers).
-- **Furniture earns a 2.61% margin** against about 17% for Technology and Office Supplies. Tables (-17,753.21) and Bookcases (-3,632.07) lose money.
-- **Discounting is the strongest pattern.** Lines with no discount have a 29.56% margin; every line discounted over 40% lost money. 88.61% of all losses (139,159.87 of 157,038.93) sit on lines discounted 30% or more.
-- **Profit is concentrated in customers.** The top 20% of customers earn 81.45% of profit; the bottom 20% have a profit of -71,544.98.
-- **Twelve states and provinces lose money**, led by Texas (-25,729.36), Ohio and Pennsylvania.
-- Results are robust to the cleaning choices: margin is 12.54% to 12.69% across all four sensitivity scenarios.
+```bash
+python src/build_notebooks.py        # executes the 3 notebooks (Jupyter not required) and saves the charts
+python src/validate_eda_vs_sql.py    # recomputes key figures in pandas, compares with SQL: 114 checks
+```
 
-Method and results: [`docs/02_data_cleaning_methodology.md`](docs/02_data_cleaning_methodology.md), [`docs/03_data_cleaning_decisions.md`](docs/03_data_cleaning_decisions.md), [`reports/conversion_verification.md`](reports/conversion_verification.md) and [`reports/cleaning_verification.md`](reports/cleaning_verification.md).
+The notebooks in [`notebooks/`](notebooks/) also run in Jupyter. Method notes and limitations: [`docs/07_eda_findings.md`](docs/07_eda_findings.md). Validation: [`reports/eda_validation.md`](reports/eda_validation.md).
+
+## Data-preparation method
+
+Cleaning method and verification: [`docs/02_data_cleaning_methodology.md`](docs/02_data_cleaning_methodology.md), [`docs/03_data_cleaning_decisions.md`](docs/03_data_cleaning_decisions.md), [`reports/conversion_verification.md`](reports/conversion_verification.md) and [`reports/cleaning_verification.md`](reports/cleaning_verification.md).
 
 ## Limitations (summary)
 

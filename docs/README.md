@@ -10,6 +10,7 @@ Start with the project [README](../README.md) for the summary and findings. This
 | 4 | [Database design](04_database_design.md) | Schema, ERD, keys, and why `product_key` exists |
 | 5 | [SQL query catalog](05_sql_query_catalog.md) | All 34 queries, with real results and business significance |
 | 6 | [SQLite vs SQL Server](06_sqlite_vs_sql_server.md) | Dialect differences (T-SQL translations are untested) |
+| 7 | [Exploratory data analysis](07_eda_findings.md) | Python EDA findings, statistical tests and Python-vs-SQL validation |
 | - | [Data dictionary](data_dictionary.md) | Every column of the cleaned table |
 
 Generated evidence (verification and validation reports, query results) lives in [`../reports/`](../reports/). Every number in these documents can be regenerated with the scripts in [`../src/`](../src/).

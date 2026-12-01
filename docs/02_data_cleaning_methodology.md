@@ -8,8 +8,8 @@ This document records every step taken to turn the original dataset into analysi
 |---|---|---|
 | 2.0 | Source acquisition and preservation | Done |
 | 2.1 | Format conversion (.xls to CSV) | Done |
-| 2.2 | Conversion verification | Done: 39 of 39 checks passed |
-| 2.3 | Data cleaning and flagging | Not yet performed |
+| 2.2 | Conversion verification (three independent routes) | Done: 44 of 44 checks passed |
+| 2.3 | Data cleaning and flagging | In progress |
 
 ## Principles
 
@@ -25,13 +25,15 @@ This document records every step taken to turn the original dataset into analysi
 |---|---|
 | Dataset | Sample Superstore |
 | Source | Tableau Public sample data: https://public.tableau.com/app/resources/sample-data |
-| File | `sample_-_superstore.xls` |
+| Official source file | `sample_-_superstore.xls` |
 | SHA-256 | `5045ed4fec49cae2cc0dfc5ab0d204ba09efa767fe00c996822499e8cc42fbbd` |
 | Size | 3,422,208 bytes |
 | Format | Legacy binary Excel (OLE2 compound document) |
 | Sheets | Orders, People, Returns |
 
-The original is stored read-only at `data/raw/` on the analyst's machine. It is not committed to this repository because the dataset's terms of use have not been verified (see `data/README.md`). The SHA-256 above identifies the exact file used, so anyone can confirm they hold the same one.
+The original `.xls` is the **official data source** for this project. It is stored read-only at `data/raw/` on the analyst's machine and is not committed to this repository, because the dataset's terms of use have not been verified (see `data/README.md`). The SHA-256 above identifies the exact file used.
+
+A second file, `sample_-_superstore.xlsx` (SHA-256 `fc769133f06ddab478d718dfe04811a8546efe1d0e57a32d30cb09a4ce48e667`), is a copy of the workbook saved by Microsoft Excel. It is used **only as an independent verification check** (route 3 below) and is never used as an analysis input. It is stored read-only at `data/verification/` and is also not committed.
 
 ## Step 2.1: Format conversion (.xls to CSV)
 
@@ -72,26 +74,53 @@ The original is stored read-only at `data/raw/` on the analyst's machine. It is 
 | D. Control totals | Sum of Sales, Profit, Quantity and Discount, and distinct counts of key columns, equal across routes | Pass |
 | E. Sanity invariants | Row ID is exactly 1 to N; all dates valid; no ship date before order date; each sub-category in one category; product-ID prefix matches category; quantities are whole numbers; discounts between 0 and 1; every returned order exists in Orders; no stray spaces | Pass |
 | F. Raw-byte text presence | Every distinct text value (order IDs, customer IDs, product IDs, names, cities, managers) is found in the raw bytes of the original `.xls`, independent of LibreOffice | Pass, 100% |
+| G. Independent Excel-saved copy (route 3) | A copy saved by Microsoft Excel compared cell by cell with the interim CSVs | Pass, see below |
 
 **An issue found and resolved during verification.** The first version of check F located 99.9% of order IDs and 99.7% of product names, not 100%. Rather than accept a tolerance, the 11 unmatched strings were investigated. Each one turned out to be split across an internal Excel storage boundary (a CONTINUE record), so a plain byte search could not find it contiguously. The check was changed to search for that case explicitly and now requires 100%.
 
-**Limitations of this verification**
+### Route 3: independent verification with an Excel-saved copy
 
-- Both comparison routes use LibreOffice to read the legacy `.xls`. A defect in LibreOffice's reading would affect both routes equally, so checks C and D alone could not detect it. Checks E and F reduce that risk.
+Routes 1 and 2 both rely on LibreOffice to read the legacy `.xls`. To remove that single point of failure, the project owner opened the original `.xls` in Microsoft Excel and saved it as `.xlsx`. The file's own properties identify Microsoft Excel as the application (check G1). Because Excel is a different program, agreement between the two is independent evidence that the data was read correctly.
+
+**Tolerance level**
+
+| Data type | Rule |
+|---|---|
+| Text, dates, Row ID, Quantity | Must match **exactly** |
+| Decimal cells (Sales, Discount, Profit) | Absolute difference at most **1e-9** per cell |
+| Column totals | Absolute difference at most **1e-6** |
+
+The allowed difference is about a hundred million times smaller than one cent, so it cannot change any business figure.
+
+**Results**
+
+- 184,092 text, date and whole-number cells (across all three sheets): identical, 0 mismatches.
+- 30,582 decimal cells: 20,112 bit-identical, 10,470 not bit-identical. Of those, 3,373 are in `Sales` and 7,097 in `Profit`; `Discount` is fully identical.
+- Largest absolute difference: **3.6 x 10^-12**. Largest relative difference: **4.9 x 10^-15**.
+- Column totals agree to within 4.7 x 10^-10 (Sales, Discount, Profit and Quantity totals).
+
+**Why the decimals are not all bit-identical, in plain language.** Computers store decimals such as 5.5512 in binary, which cannot represent most decimals exactly. When a program saves a file it must choose how many digits to write out, and Excel and LibreOffice make slightly different choices. The result is a difference in the 15th or 16th significant digit, at the limit of what double-precision numbers can hold. It is a property of how numbers are written to files, not a difference in the data. This comparison cannot show which program's digits match the original `.xls` exactly; the project uses the LibreOffice-derived CSVs and treats differences at this scale as immaterial.
+
+### Limitations of the verification
+
+- Routes 1 and 2 use the same program (LibreOffice) to read the `.xls`. Route 3 (Excel) is independent and agrees, which substantially reduces the risk of a shared misreading.
+- Route 3 compares against a re-save made by Excel, not against the bytes of the original `.xls`. An error introduced by Excel while re-saving would not be detectable this way, though it would have to coincide with LibreOffice being correct by chance.
+- Decimal cells are compared with a tolerance. The tolerance is far below any business-relevant precision, but this verification does not prove bit-for-bit identity of every decimal.
 - Numeric cells are not re-read directly from the `.xls` binary by a separate parser. A separate reader was not available in the working environment.
-- Check F confirms text values exist in the original file. Which row each value belongs to is covered by checks C and E.
+- Check F confirms text values exist in the original file. Which row each value belongs to is covered by checks C, E and G.
 - Verification shows the conversion is faithful. It says nothing about whether the source data itself is correct.
 
 ## Reproducing steps 2.1 and 2.2
 
 ```bash
 pip install -r requirements.txt     # LibreOffice must also be installed
-# place the original at data/raw/sample_-_superstore.xls (see data/README.md)
+# official source:   data/raw/sample_-_superstore.xls
+# optional route 3:  data/verification/sample_-_superstore.xlsx (the workbook re-saved by Excel)
 python src/convert_source.py
 python src/verify_conversion.py     # exits non-zero if any check fails
 ```
 
-If `soffice` is not on your PATH, pass its location with `--soffice`.
+If `soffice` is not on your PATH, pass its location with `--soffice`. If the Excel-saved copy is absent, route 3 is skipped and the report says so; use `--excel-xlsx` to point to it elsewhere.
 
 ## Decision log
 
@@ -104,16 +133,10 @@ Decisions made after the Stage 2 audit of the raw data and approved by the proje
 | D3 | 32 Product IDs carry more than one product name. 17 product names carry more than one Product ID | Analyse by Product ID. Use the most frequent name per ID as the display name | Product ID is the more reliable key. Choice documented because it affects product-level results |
 | D4 | Workbook has a Returns sheet (296 returned orders, 5.8% of orders) and a People sheet. 200 rows are Canadian orders | Add return analysis and a Return Rate KPI. Use People for regional-manager views. Keep Canada, with a country column to separate it | Scope of Stage 1 corrected. See amendment in `docs/01_business_framing.md` |
 | D5 | 438 US rows have 4-digit postal codes (leading zero lost). Canadian codes are 3-character partial codes | Preserve as stored at conversion. Correct during cleaning (step 2.3) | Conversion must not change values |
+| D6 | An Excel-saved `.xlsx` copy is available | Keep the `.xls` as the official source. Use the `.xlsx` only as an independent verification check with the tolerance above | The `.xls` is the file published by the source. The `.xlsx` is a derived copy |
 
 These counts come from the audit of the raw file and will be re-confirmed by the cleaning script.
 
-## Step 2.3: Planned cleaning actions (not yet performed)
+## Step 2.3: Data cleaning
 
-1. Store `Postal Code` as text. Pad US codes to 5 digits. Leave Canadian 3-character codes as they are and note that they are partial.
-2. Parse dates as dates. Add `ship_lag_days`, `order_year`, `order_month`.
-3. Add flags: `is_future_dated`, `is_possible_duplicate_line`, `is_returned`, `is_loss_making`.
-4. Standardise product names per Product ID (D3).
-5. Investigate the 2 Order IDs that appear with more than one customer.
-6. Join Returns and People to Orders without altering Orders values.
-7. Rename columns to snake_case for SQL, keeping a mapping table.
-8. Re-verify: row count unchanged, control totals unchanged, every change counted and logged.
+In progress. Detailed decisions, their business significance, and results will be recorded here and in a dedicated cleaning document once the cleaning script has been run and verified.

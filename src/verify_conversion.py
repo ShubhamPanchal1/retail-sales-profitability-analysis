@@ -17,10 +17,15 @@ E. Sanity invariants that a mis-read workbook would break (sequential Row ID, va
    all exist in orders).
 F. Independent text check that does NOT rely on LibreOffice: every distinct text value
    must be found in the raw bytes of the original .xls file.
+G. Independent copy saved by Microsoft Excel (route 3), compared cell by cell. Text,
+   dates and whole numbers must match exactly. Decimal columns (Sales, Discount, Profit)
+   must match within an absolute tolerance of 1e-9, because Excel and LibreOffice do not
+   always write identical trailing digits of a decimal number. Skipped, and reported as
+   skipped, if the Excel-saved file is not present.
 
-Known limitation (also written into the report): routes 1 and 2 both use LibreOffice
-to parse the legacy .xls. Checks E and F are what guard against a mis-read that
-would affect both routes. Numbers are not independently re-read from the .xls binary.
+Known limitations (also written into the report): routes 1 and 2 both use LibreOffice
+to parse the legacy .xls. Route 3 is an independent reader but is a re-save of the
+original, not the original bytes, and numbers are not re-read from the .xls binary.
 """
 from __future__ import annotations
 
@@ -33,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -41,6 +47,10 @@ from convert_source import SHEET_TO_FILE, sha256  # same folder
 
 NUM_COLS = ["Row ID", "Sales", "Quantity", "Discount", "Profit"]
 DATE_COLS = ["Order Date", "Ship Date"]
+FLOAT_COLS = ["Sales", "Discount", "Profit"]   # compared with a tolerance in route 3
+INT_COLS = ["Row ID", "Quantity"]              # compared exactly in route 3
+EXCEL_TOL_ABS = 1e-9        # max allowed absolute difference per decimal cell
+EXCEL_TOL_TOTAL = 1e-6      # max allowed absolute difference of a column total
 TEXT_PRESENCE_COLS = {
     "Orders": ["Order ID", "Customer ID", "Product ID", "Customer Name", "City", "Product Name"],
     "People": ["Regional Manager"],
@@ -98,12 +108,80 @@ def second_route_export(source: Path, soffice_cmd: str) -> dict[str, Path]:
     return {sheet: tmp / f"src-{sheet}.csv" for sheet in SHEET_TO_FILE}
 
 
+def check_excel_copy(path: Path, interim: dict[str, pd.DataFrame]) -> dict:
+    """Route 3: compare the interim CSVs with a copy saved by Microsoft Excel itself."""
+    info: dict = {"sha256": sha256(path), "size": path.stat().st_size}
+    with zipfile.ZipFile(path) as z:
+        app = re.search(r"<Application>(.*?)</Application>", z.read("docProps/app.xml").decode("utf-8", "replace"))
+    info["application"] = app.group(1) if app else "unknown"
+    record("G1", "Copy was saved by Microsoft Excel (a reader independent of LibreOffice)", info["application"] == "Microsoft Excel", info["application"])
+
+    sheets = pd.read_excel(path, sheet_name=None)
+    structure_ok = set(sheets) == set(SHEET_TO_FILE)
+    if structure_ok:
+        structure_ok = all(list(sheets[s].columns) == list(interim[s].columns) and len(sheets[s]) == len(interim[s]) for s in SHEET_TO_FILE)
+    record("G2", "Same sheets, row counts, column names and column order as the interim CSVs", structure_ok)
+    if not structure_ok:
+        info["stats"] = {}
+        return info
+
+    exact_cells = exact_bad = 0
+    stats: dict[str, dict] = {}
+    for sheet, csv_df in interim.items():
+        x = sheets[sheet]
+        n = len(csv_df)
+        for col in csv_df.columns:
+            if sheet == "Orders" and col in FLOAT_COLS:
+                u, v = x[col].astype(float), csv_df[col].astype(float)
+                diff = (u - v).abs()
+                differ = diff > 0
+                scale = pd.concat([u.abs(), v.abs()], axis=1).max(axis=1).clip(lower=1e-300)
+                stats[col] = {
+                    "cells": n,
+                    "differing": int(differ.sum()),
+                    "max_abs": float(diff.max()),
+                    "max_rel": float((diff / scale).max()),
+                }
+                continue
+            if sheet == "Orders" and col in DATE_COLS:
+                bad = int((pd.to_datetime(x[col]) != pd.to_datetime(csv_df[col], format="%Y-%m-%d")).sum())
+            elif sheet == "Orders" and col in INT_COLS:
+                bad = int((x[col].astype(float) != csv_df[col].astype(float)).sum())
+            else:
+                bad = int((x[col].astype(str) != csv_df[col]).sum())
+            exact_cells += n
+            exact_bad += bad
+    float_cells = sum(v["cells"] for v in stats.values())
+    float_diff = sum(v["differing"] for v in stats.values())
+    max_abs = max(v["max_abs"] for v in stats.values())
+    max_rel = max(v["max_rel"] for v in stats.values())
+    record("G3", f"All {exact_cells:,} text, date and whole-number cells identical", exact_bad == 0, f"{exact_bad} mismatches")
+    record("G4", f"All {float_cells:,} decimal cells (Sales, Discount, Profit) agree within {EXCEL_TOL_ABS:g}", max_abs <= EXCEL_TOL_ABS,
+           f"{float_diff:,} cells not bit-identical; max abs diff {max_abs:.3e}; max relative diff {max_rel:.3e}")
+
+    totals = []
+    o_x, o_c = sheets["Orders"], interim["Orders"]
+    for col in FLOAT_COLS:
+        a, b = math.fsum(o_x[col].astype(float)), math.fsum(o_c[col].astype(float))
+        totals.append((f"Sum of {col}", a, b))
+    qa, qb = int(o_x["Quantity"].sum()), int(o_c["Quantity"].astype(int).sum())
+    totals.append(("Sum of Quantity", float(qa), float(qb)))
+    worst = max(abs(a - b) for _, a, b in totals)
+    record("G5", f"Control totals agree within {EXCEL_TOL_TOTAL:g}", worst <= EXCEL_TOL_TOTAL, f"largest total difference {worst:.3e}")
+
+    info.update(stats=stats, exact_cells=exact_cells, float_cells=float_cells, float_diff=float_diff,
+                max_abs=max_abs, max_rel=max_rel, totals=totals)
+    return info
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", type=Path, default=Path("data/raw/sample_-_superstore.xls"))
     ap.add_argument("--interim", type=Path, default=Path("data/interim"))
     ap.add_argument("--manifest", type=Path, default=Path("reports/conversion_manifest.json"))
     ap.add_argument("--report", type=Path, default=Path("reports/conversion_verification.md"))
+    ap.add_argument("--excel-xlsx", type=Path, default=Path("data/verification/sample_-_superstore.xlsx"),
+                    help="Copy of the workbook saved by Microsoft Excel (independent check G)")
     ap.add_argument("--soffice", default="soffice")
     args = ap.parse_args()
 
@@ -198,6 +276,13 @@ def main() -> None:
             record("F1", f"{sheet}.{col}: every distinct value found in raw .xls bytes", not missing,
                    f"{len(values) - len(missing):,} of {len(values):,} ({rate:.2%})")
 
+    # ---- G. independent Excel-saved copy ------------------------------------------
+    excel_info = None
+    if args.excel_xlsx.exists():
+        excel_info = check_excel_copy(args.excel_xlsx, interim)
+    else:
+        print(f"[SKIP] G  Excel-saved copy not found at {args.excel_xlsx}; independent route-3 check not run")
+
     # ---- observations (informational, not pass/fail) ------------------------------
     m = o1["Order ID"].str.extract(r"^([A-Z]{2})-(\d{4})-\d+$")
     pattern_ok = int(m[0].notna().sum())
@@ -219,6 +304,7 @@ def main() -> None:
         f"- SHA-256: `{manifest['source_sha256']}`",
         f"- Size: {manifest['source_size_bytes']:,} bytes",
         f"- Converter: {manifest['converter']} | pandas {manifest['pandas_version']}",
+        *([f"- Excel-saved verification copy SHA-256: `{excel_info['sha256']}` ({excel_info['size']:,} bytes)"] if excel_info else ["- Excel-saved verification copy: not provided, route 3 not run"]),
         "",
         "## Checks",
         "",
@@ -234,6 +320,33 @@ def main() -> None:
     lines += ["", "## Raw-byte presence check detail", "", "| Column | Distinct values | Not found | Found % | Examples not found |", "|---|---|---|---|---|"]
     for name, n, miss, rate, ex in presence_rows:
         lines.append(f"| {name} | {n:,} | {miss:,} | {rate:.2%} | {', '.join(ex) if ex else '-'} |")
+    if excel_info and excel_info.get("stats"):
+        st = excel_info["stats"]
+        lines += [
+            "",
+            "## Route 3: independent copy saved by Microsoft Excel",
+            "",
+            "The original `.xls` was opened and re-saved as `.xlsx` by Microsoft Excel. Excel is a different program from the LibreOffice used in routes 1 and 2, so agreement between them is independent evidence that the content was read correctly.",
+            "",
+            f"**Tolerance.** Text, dates and whole numbers (Row ID, Quantity) must match **exactly**. Decimal columns (Sales, Discount, Profit) must agree within an **absolute difference of {EXCEL_TOL_ABS:g}** per cell, and column totals within {EXCEL_TOL_TOTAL:g}. The largest absolute difference allowed is far below one cent, so it cannot change any business figure.",
+            "",
+            "**Why exact equality is not required for decimals.** A decimal such as 5.5512 cannot be stored exactly in binary floating point, and a program has to decide how many digits to write when it saves a file. Different programs make different choices, so the last binary digit of some numbers differs. The differences observed are at the limit of double-precision floating point (about 15 to 16 significant digits). This comparison cannot show which program's digits match the original `.xls` bits exactly.",
+            "",
+            "| Decimal column | Cells | Cells not bit-identical | Max absolute difference | Max relative difference |",
+            "|---|---|---|---|---|",
+        ]
+        for col, v in st.items():
+            lines.append(f"| {col} | {v['cells']:,} | {v['differing']:,} | {v['max_abs']:.3e} | {v['max_rel']:.3e} |")
+        lines += [
+            "",
+            f"Across the Orders sheet, {excel_info['exact_cells']:,} text, date and whole-number cells matched exactly. "
+            f"Of {excel_info['float_cells']:,} decimal cells, {excel_info['float_cells'] - excel_info['float_diff']:,} were bit-identical and {excel_info['float_diff']:,} differed only in the final digits described above.",
+            "",
+            "| Control total | Excel-saved copy | Interim CSV | Absolute difference |",
+            "|---|---|---|---|",
+        ]
+        for name, a, b in excel_info["totals"]:
+            lines.append(f"| {name} | {a:,.6f} | {b:,.6f} | {abs(a - b):.3e} |")
     lines += [
         "",
         "## Observations (informational, carried into the cleaning stage)",
@@ -243,9 +356,20 @@ def main() -> None:
         "",
         "## Limitations of this verification",
         "",
-        "- Both comparison routes use LibreOffice to parse the legacy `.xls`. A defect in LibreOffice's reading of the file would affect both routes equally, so checks C and D alone cannot detect it.",
-        "- Checks E (internal consistency) and F (raw-byte text presence, independent of LibreOffice) reduce that risk but do not re-read numeric cells directly from the `.xls` binary.",
-        "- Check F searches the raw bytes for each text value, including values that Excel splits across an internal CONTINUE record. It confirms text content is present in the original file; it does not confirm which row each value belongs to (checks C and E cover that).",
+    ]
+    if excel_info:
+        lines += [
+            "- Routes 1 and 2 both use LibreOffice to parse the legacy `.xls`, so a defect in that parsing would affect both equally. Route 3 (Microsoft Excel) is an independent reader and agrees, which substantially reduces that risk.",
+            "- Route 3 compares against a re-save made by Excel, not against the bytes of the original `.xls`. A defect that Excel itself introduced when re-saving is not detectable by this comparison, though it would have to coincide with LibreOffice being right by chance.",
+            "- Decimal cells are compared with a tolerance, not exactly (see above). The tolerance is many orders of magnitude below any business-relevant precision, but it means this verification does not prove bit-for-bit identity of every decimal.",
+        ]
+    else:
+        lines += [
+            "- Routes 1 and 2 both use LibreOffice to parse the legacy `.xls`. A defect in LibreOffice's reading would affect both routes equally, so checks C and D alone cannot detect it. The independent Excel-saved copy (route 3) was not provided in this run.",
+        ]
+    lines += [
+        "- Checks E (internal consistency) and F (raw-byte text presence, independent of LibreOffice) do not re-read numeric cells directly from the `.xls` binary.",
+        "- Check F searches the raw bytes for each text value, including values that Excel splits across an internal CONTINUE record. It confirms text content is present in the original file; it does not confirm which row each value belongs to (checks C, E and G cover that).",
         "- This confirms the converted files faithfully represent the source file. It does not assess whether the source data itself is correct.",
         "",
     ]

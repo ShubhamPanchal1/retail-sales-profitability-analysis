@@ -1,0 +1,3 @@
+order_status,orders,avg_order_value,avg_order_profit,sales,profit,profit_margin_pct
+Kept,4815,445.7,55.88,2146030.08,269064.45,12.54
+Returned,296,609.81,78.49,180504.28,23232.36,12.87

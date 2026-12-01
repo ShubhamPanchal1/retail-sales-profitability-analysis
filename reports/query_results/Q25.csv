@@ -1,0 +1,10 @@
+category,rank_in_category,product_key,order_lines,sales,profit,profit_margin_pct
+Furniture,1,FUR-CH-10004063 | Global Deluxe High-Back Manager's Chair,12,12325.75,1970.39,15.99
+Furniture,2,"FUR-CH-10000454 | Hon Deluxe Fabric Upholstered Stacking Chairs, Rounded Back",12,10637.53,1927.44,18.12
+Furniture,3,FUR-CH-10002320 | Hon Pagoda Stacking Chairs,4,6483.8,1540.7,23.76
+Office Supplies,1,OFF-BI-10003527 | Fellowes PB500 Electric Punch Plastic Comb Binding Machine with Manual Bind,10,27453.38,7753.04,28.24
+Office Supplies,2,OFF-BI-10001120 | Ibico EPK-21 Electric Binding System,3,15875.92,3345.28,21.07
+Office Supplies,3,OFF-AP-10002945 | Honeywell Enviracaire Portable HEPA Air Cleaner for 17' x 22' Room,8,11304.44,3247.02,28.72
+Technology,1,TEC-CO-10004722 | Canon imageCLASS 2200 Advanced Copier,5,61599.82,25199.93,40.91
+Technology,2,TEC-CO-10001449 | Hewlett Packard LaserJet 3310 Copier,8,18839.69,6983.88,37.07
+Technology,3,TEC-CO-10003763 | Canon PC1060 Personal Laser Copier,4,11619.83,4570.93,39.34

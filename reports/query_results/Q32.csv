@@ -1,0 +1,6 @@
+scenario,order_lines,sales,profit,profit_margin_pct
+1. All data (baseline),10194,2326534.35,292296.81,12.56
+2. Excluding future-dated orders,9697,2234714.04,283591.47,12.69
+3. Excluding the exact duplicate lines,10192,2326153.86,292273.46,12.56
+4. Excluding orders with a customer-ID conflict,10186,2325452.49,291966.25,12.56
+5. Excluding returned orders,9394,2146030.08,269064.45,12.54

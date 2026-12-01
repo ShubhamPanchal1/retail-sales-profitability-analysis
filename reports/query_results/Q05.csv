@@ -1,0 +1,5 @@
+ship_mode,orders,share_of_orders_pct,avg_ship_lag_days,min_ship_lag_days,max_ship_lag_days
+Same Day,266,5.2,0.05,0,1
+First Class,795,15.55,2.19,1,4
+Second Class,982,19.21,3.23,1,5
+Standard Class,3068,60.03,4.99,3,11

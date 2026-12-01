@@ -1,0 +1,2 @@
+order_lines,orders,customers,products,first_order_date,last_order_date,units_sold,total_sales,total_profit,profit_margin_pct
+10194,5111,804,1894,2023-01-03,2026-12-30,38654,2326534.35,292296.81,12.56

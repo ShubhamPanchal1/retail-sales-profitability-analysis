@@ -1,0 +1,4 @@
+segment,orders,avg_order_value,avg_order_profit,avg_lines_per_order,avg_units_per_order
+Home Office,931,472.68,66.25,1.96,7.42
+Corporate,1552,461.22,60.73,1.99,7.67
+Consumer,2628,445.46,51.89,2.01,7.55

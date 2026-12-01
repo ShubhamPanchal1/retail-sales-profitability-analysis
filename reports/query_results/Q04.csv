@@ -1,0 +1,4 @@
+segment,customers,orders,sales,profit,profit_margin_pct
+Consumer,416,2628,1170659.79,136371.45,11.65
+Corporate,239,1552,715806.13,94249.64,13.17
+Home Office,149,931,440068.43,61675.73,14.02

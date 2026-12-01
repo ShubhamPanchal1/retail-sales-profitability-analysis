@@ -1,0 +1,11 @@
+group_label,position,country,state_province,region,sales,profit,profit_margin_pct
+Top 5,1,United States,California,West,457687.63,76381.39,16.69
+Top 5,2,United States,New York,East,310876.27,74038.55,23.82
+Top 5,3,United States,Washington,West,138641.27,33402.65,24.09
+Top 5,4,United States,Michigan,Central,76269.61,24463.19,32.07
+Top 5,5,United States,Virginia,South,70636.72,18597.95,26.33
+Bottom 5,1,United States,Texas,Central,170188.05,-25729.36,-15.12
+Bottom 5,2,United States,Ohio,East,78258.14,-16971.38,-21.69
+Bottom 5,3,United States,Pennsylvania,East,116511.91,-15559.96,-13.35
+Bottom 5,4,United States,Illinois,Central,80166.1,-12607.89,-15.73
+Bottom 5,5,United States,North Carolina,South,55603.16,-7490.91,-13.47

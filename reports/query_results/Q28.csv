@@ -1,0 +1,5 @@
+rfm_segment,customers,avg_recency_days,avg_orders,sales,pct_of_sales
+1. Champions (recent and frequent),227,30.8,8.88,881955.01,37.91
+2. At risk (frequent but lapsing),136,161.3,8.51,543926.78,23.38
+3. Recent but infrequent,174,33.4,4.64,394654.56,16.96
+4. Lapsed and infrequent,267,309.5,4.25,505998.01,21.75

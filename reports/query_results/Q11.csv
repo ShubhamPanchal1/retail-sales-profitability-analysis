@@ -1,0 +1,5 @@
+discount_band,order_lines,sales,profit,profit_margin_pct,loss_making_lines_pct
+1. No discount,4925,1105323.79,326718.59,29.56,0.0
+2. Up to 20%,3854,856450.41,101598.91,11.86,13.78
+3. 21% to 40%,464,235465.28,-35990.96,-15.29,90.3
+4. Over 40%,951,129294.87,-100029.73,-77.37,100.0

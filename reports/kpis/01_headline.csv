@@ -1,0 +1,2 @@
+order_lines,orders,customers,units,sales,profit,profit_margin_pct,avg_order_value,avg_lines_per_order,avg_units_per_order,first_order_date,last_order_date
+10194,5111,804,38654,2326534.3543,292296.8146,12.5636,455.2014,1.9945,7.5629,2023-01-03,2026-12-30

@@ -1,0 +1,2 @@
+list_price_sales,discount_given,avg_discount_pct_list_weighted,avg_discount_pct_line_mean,discounted_lines_pct,profit_on_discounted_lines,profit_on_undiscounted_lines,loss_on_lines_with_discount_30pct_plus,total_losses_all_lines
+2897446.5554,570912.2011,19.704,15.5385,51.6873,-34421.7726,326718.5872,-139159.8727,-157038.9302

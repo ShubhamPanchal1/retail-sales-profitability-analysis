@@ -1,0 +1,4 @@
+segment,order_lines,orders,customers,units,sales,profit,profit_margin_pct,avg_order_value,share_of_sales_pct,repeat_purchase_rate_pct
+Consumer,5281,2628,416,19844,1170659.787,136371.4463,11.6491,445.4565,50.3178,98.5577
+Corporate,3090,1552,239,11898,715806.1348,94249.64,13.1669,461.2153,30.7671,97.9079
+Home Office,1823,931,149,6912,440068.4325,61675.7283,14.015,472.6836,18.9152,99.3289

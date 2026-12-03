@@ -1,0 +1,4 @@
+category,order_lines,orders,customers,units,sales,profit,profit_margin_pct,avg_order_value,share_of_sales_pct,share_of_profit_pct
+Technology,1865,1560,687,7017,839893.279,146543.3756,17.4479,538.3931,36.1006,50.1351
+Office Supplies,6128,3812,795,23268,731893.314,126023.4434,17.2188,191.9972,31.4585,43.1149
+Furniture,2201,1819,714,8369,754747.7613,19729.9956,2.6141,414.9246,32.4409,6.75

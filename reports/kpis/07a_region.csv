@@ -1,0 +1,5 @@
+region,regional_manager,order_lines,orders,customers,units,sales,profit,profit_margin_pct,avg_order_value,share_of_sales_pct,avg_discount_pct,return_rate_pct,share_of_profit_pct
+West,Sadie Pawthorne,3253,1635,686,12466,739813.6085,110798.817,14.9766,452.4854,31.799,10.8946,11.5596,37.9063
+East,Chuck Magee,2986,1475,685,11159,691828.168,94883.2603,13.7149,469.036,29.7364,14.3436,2.9831,32.4613
+Central,Roxanne Rodriguez,2335,1179,629,8820,503170.6728,39865.307,7.9228,426.7775,21.6275,24.1002,3.3079,13.6386
+South,Fred Suzuki,1620,822,512,6209,391721.905,46749.4303,11.9343,476.5473,16.8371,14.7253,2.9197,15.9938

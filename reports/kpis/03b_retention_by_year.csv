@@ -1,0 +1,5 @@
+order_year,active_customers,new_customers,prior_year_customers,retained_customers,retention_rate_pct,returning_customers,returning_sales_pct
+2023,605,605,,,,0,0.0
+2024,577,131,605,446,73.719,446,78.3417
+2025,653,57,577,459,79.5494,596,90.9719
+2026,704,11,653,573,87.7489,693,98.9925

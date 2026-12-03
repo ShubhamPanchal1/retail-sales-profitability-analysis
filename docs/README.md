@@ -12,6 +12,9 @@ Start with the project [README](../README.md) for the summary and findings. This
 | 6 | [SQLite vs SQL Server](06_sqlite_vs_sql_server.md) | Dialect differences (T-SQL translations are untested) |
 | 7 | [Exploratory data analysis](07_eda_findings.md) | Python EDA findings, statistical tests and Python-vs-SQL validation |
 | 8 | [Statistical analysis](08_statistical_analysis.md) | Hypothesis tests, order-clustered intervals, regression with diagnostics, and the arithmetic behind the discount-margin link |
+| 9 | [KPI definitions](09_kpi_definitions.md) | Every business KPI: definition, value, caveat and how it was validated |
+| 10 | [Power BI data model](10_powerbi_model.md) | Star schema, relationships, cardinality, calendar table, Power Query design |
+| 11 | [Power BI build guide](11_powerbi_build_guide.md) | Step-by-step Desktop build with checkpoints, explaining every measure and visual |
 | - | [Data dictionary](data_dictionary.md) | Every column of the cleaned table |
 
 Generated evidence (verification and validation reports, query results) lives in [`../reports/`](../reports/). Every number in these documents can be regenerated with the scripts in [`../src/`](../src/).

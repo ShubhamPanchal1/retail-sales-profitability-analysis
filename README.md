@@ -2,7 +2,7 @@
 
 An end-to-end analytics project that investigates where a retailer makes and loses money, using the **Sample Superstore** dataset. The project covers data cleaning, advanced SQL, exploratory data analysis, statistical analysis, business KPIs, a BI dashboard, and recommendations.
 
-> **Status: in progress.** Data preparation, SQL analysis (34 validated queries), Python exploratory analysis (3 notebooks, 12 charts) and statistical analysis (1 notebook, 4 charts, 40 validation checks) are complete. KPIs, the dashboard and final recommendations are still to come. All findings below are validated against independent calculations and describe associations, not causes.
+> **Status: in progress.** Data preparation, SQL analysis (34 validated queries), Python exploratory analysis (3 notebooks, 12 charts), statistical analysis (1 notebook, 4 charts, 40 validation checks) and KPI and Power BI preparation (KPI definitions, star-schema model, DAX measures, wireframes, build guide; 156 validation checks) are complete. The built dashboard and final recommendations are still to come. All findings below are validated against independent calculations and describe associations, not causes.
 
 ## Key findings
 
@@ -44,8 +44,8 @@ SQL (SQLite), Python, Power BI, Excel, Statistics
 | 3 | Relational schema and 34 validated SQL queries | Done |
 | 4 | Python exploratory data analysis, validated against SQL | Done |
 | 5 | Statistical analysis (hypothesis tests, confidence intervals, regression) | Done |
-| 6 | KPI calculation and Power BI preparation | Next |
-| 7 | Dashboard development | Planned |
+| 6 | KPI calculation and Power BI preparation | Done |
+| 7 | Dashboard development | Next |
 | 8 | Insights and recommendations | Planned |
 | 9 | Final documentation | Planned |
 
@@ -70,6 +70,9 @@ retail-sales-profitability-analysis/
 │   ├── 06_sqlite_vs_sql_server.md      dialect differences (T-SQL untested)
 │   ├── 07_eda_findings.md              EDA findings and method notes
 │   ├── 08_statistical_analysis.md      tests, intervals, regression, arithmetic of margin
+│   ├── 09_kpi_definitions.md           KPI definitions, values, caveats
+│   ├── 10_powerbi_model.md             star schema, relationships, calendar
+│   ├── 11_powerbi_build_guide.md       step-by-step Power BI Desktop build
 │   └── data_dictionary.md
 ├── reports/
 │   ├── conversion_manifest.json
@@ -81,6 +84,8 @@ retail-sales-profitability-analysis/
 │   ├── sql_validation.md
 │   ├── eda_validation.md       Python vs SQL, 114 checks
 │   ├── stats_validation.md     independent re-computation, 40 checks
+│   ├── kpi_validation.md       KPIs recomputed by independent routes, 156 checks, plus expected dashboard values
+│   ├── kpis/                   20 aggregate KPI tables (CSV)
 │   ├── figures/                16 charts (SVG)
 │   └── query_results/          one CSV per query
 ├── src/
@@ -95,13 +100,18 @@ retail-sales-profitability-analysis/
 │   ├── build_notebooks.py
 │   ├── validate_eda_vs_sql.py
 │   ├── stats_utils.py
-│   └── validate_stats.py
+│   ├── validate_stats.py
+│   ├── build_kpis.py
+│   ├── build_powerbi_model.py
+│   ├── build_wireframes.py
+│   └── validate_kpis.py
 ├── sql/
 │   ├── 01_schema.sql
 │   ├── 02_load_from_staging.sql
 │   └── queries/        01_beginner, 02_intermediate, 03_advanced
 ├── notebooks/          01 distributions, 02 trends and customers, 03 discounts and correlation, 04 statistical analysis
-└── dashboard/          (Stage 7)
+├── powerbi/            Power Query, DAX measures, theme, model diagram (data/ is generated, not committed)
+└── dashboard/          wireframes/ now; screenshots and PDF in Stage 7
 ```
 
 ## Data
@@ -146,6 +156,17 @@ python src/validate_stats.py                            # 40 independent checks 
 ```
 
 Method, assumptions and limitations: [`docs/08_statistical_analysis.md`](docs/08_statistical_analysis.md).
+
+## Reproducing the KPIs and Power BI model
+
+```bash
+python src/build_kpis.py             # 20 aggregate KPI tables -> reports/kpis/
+python src/build_powerbi_model.py    # star-schema CSVs -> powerbi/data/ (not committed), 22 integrity checks
+python src/validate_kpis.py          # 156 independent checks -> reports/kpi_validation.md
+python src/build_wireframes.py       # five page wireframes -> dashboard/wireframes/
+```
+
+KPI definitions: [`docs/09_kpi_definitions.md`](docs/09_kpi_definitions.md). Model: [`docs/10_powerbi_model.md`](docs/10_powerbi_model.md). Build the dashboard yourself with [`docs/11_powerbi_build_guide.md`](docs/11_powerbi_build_guide.md). The DAX and Power Query text has not been run in Power BI Desktop in this project; the values it must produce are in `reports/kpi_validation.md`.
 
 ## Data-preparation method
 

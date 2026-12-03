@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif">
+<rect width="1280" height="720" fill="#f4f6f8"/>
+<rect width="1280" height="64" fill="#22303c"/>
+<text x="20" y="30" font-size="21" font-weight="bold" fill="#fff">5. Regional Performance</text>
+<text x="20" y="52" font-size="12.5" fill="#cfd8e0">Question this page answers: Which regions and states make or lose money?</text>
+<text x="1260" y="30" font-size="11.5" fill="#cfd8e0" text-anchor="end">Retail Sales and Profitability  |  WIREFRAME: layout only, no data</text>
+<rect x="20" y="74" width="150" height="26" rx="13" fill="#fff" stroke="#2a6f97"/><text x="95.0" y="91.5" font-size="11.5" text-anchor="middle" fill="#2a6f97">Executive Overview</text>
+<rect x="176" y="74" width="150" height="26" rx="13" fill="#fff" stroke="#2a6f97"/><text x="251.0" y="91.5" font-size="11.5" text-anchor="middle" fill="#2a6f97">Sales and Profitability</text>
+<rect x="332" y="74" width="150" height="26" rx="13" fill="#fff" stroke="#2a6f97"/><text x="407.0" y="91.5" font-size="11.5" text-anchor="middle" fill="#2a6f97">Product and Discount</text>
+<rect x="488" y="74" width="150" height="26" rx="13" fill="#fff" stroke="#2a6f97"/><text x="563.0" y="91.5" font-size="11.5" text-anchor="middle" fill="#2a6f97">Customer Analytics</text>
+<rect x="644" y="74" width="150" height="26" rx="13" fill="#2a6f97" stroke="#2a6f97"/><text x="719.0" y="91.5" font-size="11.5" text-anchor="middle" fill="#fff">Regional Performance</text>
+<rect x="1120" y="74" width="140" height="26" rx="4" fill="#fff" stroke="#9aa5b1"/><text x="1190" y="91.5" font-size="11.5" text-anchor="middle" fill="#22303c">Slicer: Segment</text>
+<rect x="972" y="74" width="140" height="26" rx="4" fill="#fff" stroke="#9aa5b1"/><text x="1042" y="91.5" font-size="11.5" text-anchor="middle" fill="#22303c">Slicer: Category</text>
+<rect x="824" y="74" width="140" height="26" rx="4" fill="#fff" stroke="#9aa5b1"/><text x="894" y="91.5" font-size="11.5" text-anchor="middle" fill="#22303c">Slicer: Year</text>
+<rect x="20" y="130" width="400" height="270" rx="6" fill="#fff" stroke="#d6dbe0"/>
+<text x="34" y="154" font-size="13" font-weight="bold" fill="#22303c">Margin by region</text>
+<rect x="180" y="273" width="14" height="22" fill="#9aa5b1" opacity="0.4"/><rect x="202" y="255" width="14" height="40" fill="#9aa5b1" opacity="0.4"/><rect x="224" y="265" width="14" height="30" fill="#9aa5b1" opacity="0.4"/><rect x="246" y="247" width="14" height="48" fill="#9aa5b1" opacity="0.4"/>
+<text x="34" y="347" font-size="10.5" fill="#5b6773">Bars: Profit Margin % | Axis: dim_geography[region] | Tooltip:</text>
+<text x="34" y="360" font-size="10.5" fill="#5b6773">Total Sales, Total Profit</text>
+<text x="34" y="388" font-size="10.5" font-style="italic" fill="#2a6f97">Which region is weakest?</text>
+<rect x="435" y="130" width="825" height="270" rx="6" fill="#fff" stroke="#d6dbe0"/>
+<text x="449" y="154" font-size="13" font-weight="bold" fill="#22303c">Region scorecard</text>
+<line x1="787" y1="253" x2="907" y2="253" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="787" y1="267" x2="907" y2="267" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="787" y1="281" x2="907" y2="281" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="787" y1="295" x2="907" y2="295" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/>
+<text x="449" y="347" font-size="10.5" fill="#5b6773">Rows: region, regional_manager | Values: Total Sales, Total Profit, Profit Margin %, Average Discount %, Return Rate %, Sales % of</text>
+<text x="449" y="360" font-size="10.5" fill="#5b6773">Total | Data bars on Average Discount % and Return Rate %</text>
+<text x="449" y="388" font-size="10.5" font-style="italic" fill="#2a6f97">Is the weakest region also the most discounted? Where are orders returned most?</text>
+<rect x="20" y="415" width="560" height="260" rx="6" fill="#fff" stroke="#d6dbe0"/>
+<text x="34" y="439" font-size="13" font-weight="bold" fill="#22303c">Profit by state or province</text>
+<path d="M250 567 L270 535 L310 545 L350 531 L340 569 Z" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/>
+<text x="34" y="622" font-size="10.5" fill="#5b6773">Filled map or bubble map: Location = state_province | Colour or size = Total Profit</text>
+<text x="34" y="635" font-size="10.5" fill="#5b6773">(diverging)</text>
+<text x="34" y="663" font-size="10.5" font-style="italic" fill="#2a6f97">Where are the loss-making states?</text>
+<rect x="595" y="415" width="665" height="260" rx="6" fill="#fff" stroke="#d6dbe0"/>
+<text x="609" y="439" font-size="13" font-weight="bold" fill="#22303c">State and province detail</text>
+<line x1="867" y1="533" x2="987" y2="533" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="867" y1="547" x2="987" y2="547" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="867" y1="561" x2="987" y2="561" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/><line x1="867" y1="575" x2="987" y2="575" stroke="#9aa5b1" stroke-width="2" fill="none" opacity="0.65"/>
+<text x="609" y="622" font-size="10.5" fill="#5b6773">Rows: state_province, region | Values: Total Sales, Total Profit, Profit Margin %, Return Rate % |</text>
+<text x="609" y="635" font-size="10.5" fill="#5b6773">Conditional formatting on profit | sorted by profit</text>
+<text x="609" y="663" font-size="10.5" fill="#5b6773">Which twelve states lose money?</text>
+</svg>

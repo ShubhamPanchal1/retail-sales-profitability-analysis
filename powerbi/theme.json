@@ -1,0 +1,33 @@
+{
+  "name": "Retail Profitability (project theme)",
+  "dataColors": ["#2a6f97", "#c98b2b", "#5b8c5a", "#c0392b", "#9aa5b1", "#22303c", "#7aa6c2", "#e3b768"],
+  "background": "#ffffff",
+  "foreground": "#22303c",
+  "tableAccent": "#2a6f97",
+  "good": "#5b8c5a",
+  "neutral": "#c98b2b",
+  "bad": "#c0392b",
+  "maximum": "#2a6f97",
+  "center": "#e6e9ed",
+  "minimum": "#c0392b",
+  "textClasses": {
+    "callout": {"fontSize": 28, "fontFace": "Segoe UI Semibold", "color": "#22303c"},
+    "title": {"fontSize": 12, "fontFace": "Segoe UI Semibold", "color": "#22303c"},
+    "header": {"fontSize": 11, "fontFace": "Segoe UI Semibold", "color": "#22303c"},
+    "label": {"fontSize": 10, "fontFace": "Segoe UI", "color": "#22303c"}
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "border": [{"show": false}],
+        "background": [{"show": true, "color": {"solid": {"color": "#ffffff"}}, "transparency": 0}],
+        "title": [{"show": true, "fontColor": {"solid": {"color": "#22303c"}}, "fontSize": 12}]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [{"color": {"solid": {"color": "#f4f6f8"}}, "transparency": 0}]
+      }
+    }
+  }
+}

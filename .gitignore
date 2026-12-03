@@ -26,3 +26,9 @@ data/interim/*
 !data/interim/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+
+# Power BI model tables: row-level data derived from the raw file (see data/README.md)
+powerbi/data/*
+!powerbi/data/.gitkeep
+*.pbix
+*.pbit

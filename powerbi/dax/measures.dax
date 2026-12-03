@@ -1,0 +1,268 @@
+// =====================================================================================
+// Retail Sales and Profitability: DAX measures for the Power BI model
+// =====================================================================================
+// HOW TO USE
+//   1. Load the seven tables (see powerbi/powerquery/) and create the relationships
+//      (docs/10_powerbi_model.md).
+//   2. Create an empty table named  _Measures  (Home > Enter data > name it, load).
+//   3. For each block below: right-click _Measures > New measure, paste the code,
+//      then set the Format shown in the comment (Measure tools > Format).
+//
+// HONESTY NOTE
+//   These formulas were written and reasoned through outside Power BI Desktop and were NOT
+//   executed in this project's build environment. What IS verified are the expected values
+//   they should return (reports/kpi_validation.md), computed independently with SQL and
+//   Python. If a measure disagrees with its expected value, the measure (or the model) is wrong.
+//
+// NAMING
+//   Tables: fact_sales, dim_date, dim_customer, dim_product, dim_geography,
+//           dim_discount_band, dim_order.
+//   Every measure name is plain English because it appears in visuals and tooltips.
+// =====================================================================================
+
+
+// ============================== 1. CORE MEASURES ====================================
+// Folder: 1 Core
+
+Total Sales =                                  // Format: Currency $#,##0
+SUM ( fact_sales[sales] )
+// Adds the sales column in whatever filter context the visual provides (year, region, ...).
+// A "measure" is evaluated per visual cell, which is why one formula serves every chart.
+// Assumption: sales is net of discount (checked: sales = list price x (1 - discount)).
+
+Total Profit =                                 // Format: Currency $#,##0
+SUM ( fact_sales[profit] )
+
+Profit Margin % =                              // Format: Percentage 0.0%
+DIVIDE ( [Total Profit], [Total Sales] )
+// Ratio of totals. NEVER average a margin column: a $3 line at -155% would weigh the same as
+// a $25,000 line. DIVIDE returns blank instead of an error when the denominator is 0.
+
+Total Orders =                                 // Format: Whole number #,##0
+DISTINCTCOUNT ( fact_sales[order_id] )
+// An order has several lines, so count distinct order IDs, not rows.
+
+Total Customers =                              // Format: Whole number #,##0
+DISTINCTCOUNT ( fact_sales[customer_id] )
+
+Units Sold =                                   // Format: Whole number #,##0
+SUM ( fact_sales[quantity] )
+
+Order Lines =                                  // Format: Whole number #,##0
+COUNTROWS ( fact_sales )
+
+Average Order Value =                          // Format: Currency $#,##0.00
+DIVIDE ( [Total Sales], [Total Orders] )
+// Sales per ORDER (not per line). Equals 455.20 for the whole dataset.
+
+
+// ============================== 2. TIME INTELLIGENCE ================================
+// Folder: 2 Growth
+// These need dim_date marked as a date table and a relationship fact_sales[order_date] -> dim_date[date].
+
+Sales PY =                                     // Format: Currency $#,##0
+CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+// CALCULATE changes the filter context: it swaps the current dates for the same dates one
+// year earlier. In the 2025 column this returns 2024 sales. In 2023 there is no earlier year,
+// so it is blank (no growth is shown, which is correct, not a bug).
+
+Profit PY =                                    // Format: Currency $#,##0
+CALCULATE ( [Total Profit], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+Orders PY =                                    // Format: Whole number #,##0
+CALCULATE ( [Total Orders], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+AOV PY =                                       // Format: Currency $#,##0.00
+CALCULATE ( [Average Order Value], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+AOV YoY % =                                    // Format: Percentage 0.0%;-0.0%
+DIVIDE ( [Average Order Value] - [AOV PY], [AOV PY] )
+// Growth in sales per order. When orders grow faster than sales, AOV falls.
+
+Sales YoY % =                                  // Format: Percentage 0.0%;-0.0%
+DIVIDE ( [Total Sales] - [Sales PY], [Sales PY] )
+// (this year - last year) / last year. Blank in the first year.
+
+Profit YoY % =                                 // Format: Percentage 0.0%;-0.0%
+DIVIDE ( [Total Profit] - [Profit PY], [Profit PY] )
+
+Orders YoY % =                                 // Format: Percentage 0.0%;-0.0%
+DIVIDE ( [Total Orders] - [Orders PY], [Orders PY] )
+
+Margin Change (pts) =                          // Format: 0.0 "pts"   (multiply by 100 first, see below)
+VAR PriorMargin =
+    CALCULATE ( [Profit Margin %], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+RETURN
+    IF ( NOT ISBLANK ( PriorMargin ), ( [Profit Margin %] - PriorMargin ) * 100 )
+// Percentage-point change in margin. Subtracting two percentages gives points, not percent.
+
+Sales Running Total (YTD) =                    // Format: Currency $#,##0
+TOTALYTD ( [Total Sales], dim_date[date] )
+// Resets every 1 January. Use it on a line chart with dim_date[month_short] on the axis.
+
+
+// ============================== 3. CUSTOMERS ========================================
+// Folder: 3 Customers
+// Required calculated column (Table view > dim_customer > New column):
+//
+//   first_order_date = CALCULATE ( MIN ( fact_sales[order_date] ) )
+//
+// Why a column: CALCULATE inside a column turns the current row (one customer) into a filter,
+// so MIN returns that customer's first order date. It is computed once at refresh and does not
+// move with slicers, which is exactly what "first purchase ever" needs.
+
+New Customers =                                // Format: Whole number #,##0
+VAR StartDate = MIN ( dim_date[date] )
+VAR EndDate   = MAX ( dim_date[date] )
+RETURN
+    CALCULATE (
+        [Total Customers],
+        FILTER (
+            dim_customer,
+            dim_customer[first_order_date] >= StartDate
+                && dim_customer[first_order_date] <= EndDate
+        )
+    )
+// Customers whose very first order falls inside the selected dates. In 2023 every customer is
+// "new" because the data starts then (a limitation of the data, not a business fact).
+
+Returning Customers =                          // Format: Whole number #,##0
+[Total Customers] - [New Customers]
+// Active in the selection but first bought earlier.
+
+Prior-Year Customers =                         // Format: Whole number #,##0
+CALCULATE ( [Total Customers], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+Retained Customers =                           // Format: Whole number #,##0
+VAR CurrentCustomers = VALUES ( fact_sales[customer_id] )
+VAR PriorCustomers =
+    CALCULATETABLE ( VALUES ( fact_sales[customer_id] ), SAMEPERIODLASTYEAR ( dim_date[date] ) )
+RETURN
+    COUNTROWS ( INTERSECT ( CurrentCustomers, PriorCustomers ) )
+// Customers who bought in BOTH the selected period and the same period one year earlier.
+// INTERSECT keeps only the IDs that appear in both lists.
+
+Customer Retention % =                         // Format: Percentage 0.0%
+DIVIDE ( [Retained Customers], [Prior-Year Customers] )
+// Of last year's customers, the share who bought again this year. Meaningful at YEAR level.
+// At month level it asks "bought in the same month last year too?", which is not retention.
+
+Repeat Customers =                             // Format: Whole number #,##0
+SUMX (
+    VALUES ( fact_sales[customer_id] ),
+    IF ( CALCULATE ( DISTINCTCOUNT ( fact_sales[order_id] ) ) >= 2, 1, 0 )
+)
+// For each customer in the current selection, count their distinct orders (CALCULATE turns
+// the customer row into a filter) and add 1 when they have two or more.
+
+Repeat Purchase Rate =                         // Format: Percentage 0.0%
+DIVIDE ( [Repeat Customers], [Total Customers] )
+// Share of customers with 2+ orders in the selection. With every year selected this is 98.5%:
+// customers here average 6.4 orders over four years, so almost everyone repeats, and the metric
+// separates customers poorly. Per-year retention is the more informative measure.
+
+Orders per Customer =                          // Format: 0.0
+DIVIDE ( [Total Orders], [Total Customers] )
+
+
+// ============================== 4. RETURNS ==========================================
+// Folder: 4 Returns
+// Returns are recorded per ORDER (dim_order[is_returned]). Sales and profit are NOT netted for
+// returns because the source does not say whether they already are.
+
+Returned Orders =                              // Format: Whole number #,##0
+CALCULATE ( [Total Orders], dim_order[is_returned] = 1 )
+
+Return Rate % =                                // Format: Percentage 0.0%
+DIVIDE ( [Returned Orders], [Total Orders] )
+
+Sales in Returned Orders =                     // Format: Currency $#,##0
+CALCULATE ( [Total Sales], dim_order[is_returned] = 1 )
+
+Returned Sales Share % =                       // Format: Percentage 0.0%
+DIVIDE ( [Sales in Returned Orders], [Total Sales] )
+
+
+// ============================== 5. DISCOUNTS ========================================
+// Folder: 5 Discounts
+
+List Price Sales =                             // Format: Currency $#,##0
+SUM ( fact_sales[sales_before_discount] )
+// What the lines would have sold for with no discount (inferred: sales / (1 - discount)).
+
+Discount Given =                               // Format: Currency $#,##0
+SUM ( fact_sales[discount_amount] )
+
+Average Discount % =                           // Format: Percentage 0.0%
+DIVIDE ( [Discount Given], [List Price Sales] )
+// Value-weighted: total discount dollars / total list-price dollars (19.7% overall). The
+// simple mean of the discount column is lower (15.5%) because small lines are discounted more.
+
+Discounted Lines % =                           // Format: Percentage 0.0%
+DIVIDE ( CALCULATE ( [Order Lines], fact_sales[discount] > 0 ), [Order Lines] )
+
+Loss-Making Lines =                            // Format: Whole number #,##0
+CALCULATE ( [Order Lines], fact_sales[is_loss_making] = 1 )
+
+Loss-Making Lines % =                          // Format: Percentage 0.0%
+DIVIDE ( [Loss-Making Lines], [Order Lines] )
+
+Losses (Loss-Making Lines) =                   // Format: Currency $#,##0
+CALCULATE ( [Total Profit], fact_sales[is_loss_making] = 1 )
+// Sum of profit on the lines that lose money (negative number): -157,039 overall.
+
+
+// ============================== 6. SHARES, RANKS, COMPARISONS =======================
+// Folder: 6 Comparison
+
+Sales % of Total =                             // Format: Percentage 0.0%
+DIVIDE ( [Total Sales], CALCULATE ( [Total Sales], ALLSELECTED () ) )
+// ALLSELECTED removes the filters created by the visual's own rows (e.g. each category) but
+// keeps slicers the user chose, so the shares always add to 100% of what is selected.
+
+Profit % of Total =                            // Format: Percentage 0.0%
+DIVIDE ( [Total Profit], CALCULATE ( [Total Profit], ALLSELECTED () ) )
+
+Margin vs Company (pts) =                      // Format: +0.0;-0.0
+( [Profit Margin %] - CALCULATE ( [Profit Margin %], ALLSELECTED () ) ) * 100
+// How many margin points a category / region sits above (+) or below (-) the selected total.
+
+Sub-Category Profit Rank =                     // Format: Whole number 0
+RANKX ( ALLSELECTED ( dim_product[sub_category] ), [Total Profit], , DESC, SKIP )
+// 1 = most profitable. Use it in a table that has dim_product[sub_category] on rows.
+
+
+// ============================== 7. DATA-QUALITY DISCLOSURE ==========================
+// Folder: 7 Data quality
+// The source timeline is synthetic and 497 order lines are dated after the audit date
+// (2026-11-29). They are kept and flagged. Show these on the dashboard so nobody mistakes
+// 2026 for a completed real-world year.
+
+Future-Dated Sales =                           // Format: Currency $#,##0
+CALCULATE ( [Total Sales], fact_sales[is_future_dated_order] = 1 )
+
+Future-Dated Sales % =                         // Format: Percentage 0.0%
+DIVIDE ( [Future-Dated Sales], [Total Sales] )
+
+Data Note =                                    // Format: Text (used in a card or text box)
+"Synthetic timeline: " & FORMAT ( [Future-Dated Sales %], "0.0%" )
+    & " of sales is dated after 29 Nov 2026. Sales is assumed net of discount; returns are not netted."
+
+
+// ============================== 8. OPTIONAL CALENDAR AS A DAX TABLE =================
+// The model already loads dim_date.csv (built in Python and tested to be gap-free). If you would
+// rather build the calendar inside Power BI, use this instead (Modeling > New table), then
+// mark it as a date table and use it in place of dim_date.
+//
+// Calendar =
+// ADDCOLUMNS (
+//     CALENDAR ( DATE ( 2023, 1, 1 ), DATE ( 2026, 12, 31 ) ),
+//     "year", YEAR ( [Date] ),
+//     "quarter", "Q" & QUARTER ( [Date] ),
+//     "month_number", MONTH ( [Date] ),
+//     "month_name", FORMAT ( [Date], "MMMM" ),
+//     "month_short", FORMAT ( [Date], "MMM" ),
+//     "year_month", FORMAT ( [Date], "YYYY-MM" ),
+//     "year_month_sort", YEAR ( [Date] ) * 100 + MONTH ( [Date] )
+// )
+// Then: Sort "month_name" by "month_number", and "year_month" by "year_month_sort".
